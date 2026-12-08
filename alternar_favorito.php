@@ -3,97 +3,133 @@
 session_start();
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 
-if (!isset($_SESSION['usuario_id'])) {
-    http_response_code(401);
-    echo json_encode([
+function responder($status, $dados)
+{
+    http_response_code($status);
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (empty($_SESSION['usuario_id'])) {
+    responder(401, [
         'sucesso' => false,
         'mensagem' => 'Faça login para favoritar projetos.',
         'login' => false
     ]);
-    exit;
 }
 
-require_once 'conexao.php';
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode([
+    responder(405, [
         'sucesso' => false,
         'mensagem' => 'Método não permitido.'
     ]);
-    exit;
 }
 
-$dados = json_decode(file_get_contents('php://input'), true);
+require_once __DIR__ . '/conexao.php';
+
+// Aceita JSON e formulário normal
+$conteudo = file_get_contents('php://input');
+$dados = json_decode($conteudo, true);
+
+if (!is_array($dados)) {
+    $dados = $_POST;
+}
+
 $projeto_id = filter_var(
     $dados['projeto_id'] ?? null,
     FILTER_VALIDATE_INT
 );
 
-if (!$projeto_id || $projeto_id < 1) {
-    http_response_code(400);
-    echo json_encode([
+if (!$projeto_id || $projeto_id <= 0) {
+    responder(400, [
         'sucesso' => false,
-        'mensagem' => 'Projeto inválido.'
+        'mensagem' => 'ID do projeto inválido.'
     ]);
-    exit;
 }
 
 try {
+
     $usuario_id = (int) $_SESSION['usuario_id'];
 
-    // Confirma que o projeto existe.
+    // Verifica se o projeto existe
     $consulta = $pdo->prepare(
-        'SELECT id FROM projetos WHERE id = ?'
+        "SELECT id FROM projetos WHERE id = ? LIMIT 1"
     );
+
     $consulta->execute([$projeto_id]);
 
     if (!$consulta->fetch(PDO::FETCH_ASSOC)) {
-        http_response_code(404);
-        echo json_encode([
+        responder(404, [
             'sucesso' => false,
             'mensagem' => 'Projeto não encontrado.'
         ]);
-        exit;
     }
 
-    // Verifica se já está nos favoritos deste usuário.
+    // Verifica se já está favoritado
     $consulta = $pdo->prepare(
-        'SELECT id FROM favoritos
-         WHERE usuario_id = ? AND projeto_id = ?'
+        "SELECT id FROM favoritos
+         WHERE usuario_id = ?
+         AND projeto_id = ?
+         LIMIT 1"
     );
-    $consulta->execute([$usuario_id, $projeto_id]);
 
-    if ($consulta->fetch(PDO::FETCH_ASSOC)) {
+    $consulta->execute([
+        $usuario_id,
+        $projeto_id
+    ]);
+
+    $favorito = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    if ($favorito) {
+
+        // REMOVE
         $consulta = $pdo->prepare(
-            'DELETE FROM favoritos
-             WHERE usuario_id = ? AND projeto_id = ?'
+            "DELETE FROM favoritos
+             WHERE usuario_id = ?
+             AND projeto_id = ?"
         );
-        $consulta->execute([$usuario_id, $projeto_id]);
 
-        echo json_encode([
+        $consulta->execute([
+            $usuario_id,
+            $projeto_id
+        ]);
+
+        responder(200, [
             'sucesso' => true,
             'favoritado' => false,
             'mensagem' => 'Projeto removido dos favoritos.'
         ]);
-    } else {
-        $consulta = $pdo->prepare(
-            'INSERT INTO favoritos (usuario_id, projeto_id)
-             VALUES (?, ?)'
-        );
-        $consulta->execute([$usuario_id, $projeto_id]);
 
-        echo json_encode([
+    } else {
+
+        // ADICIONA
+        $consulta = $pdo->prepare(
+            "INSERT INTO favoritos (usuario_id, projeto_id)
+             VALUES (?, ?)"
+        );
+
+        $consulta->execute([
+            $usuario_id,
+            $projeto_id
+        ]);
+
+        responder(200, [
             'sucesso' => true,
             'favoritado' => true,
             'mensagem' => 'Projeto adicionado aos favoritos.'
         ]);
     }
+
 } catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode([
+
+    error_log(
+        'Erro ao alternar favorito: ' . $e->getMessage()
+    );
+
+    responder(500, [
         'sucesso' => false,
-        'mensagem' => 'Não foi possível atualizar os favoritos.'
+        'mensagem' => 'Erro ao atualizar o favorito no banco de dados.'
     ]);
 }

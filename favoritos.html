@@ -1,16 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Meus Favoritos - Elo</title>
 
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="favoritos.css">
     <link rel="stylesheet" href="menuLateral.css">
     <link rel="stylesheet" href="nav.css">
@@ -18,13 +15,11 @@
 
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
-
     <script src="auth.js"></script>
 </head>
 
 <body>
 
-    <!-- NAVBAR -->
     <div id="navbar"></div>
 
     <div class="dashboard-container">
@@ -33,6 +28,7 @@
         <aside class="sidebar">
 
             <nav class="barra-lateral">
+
                 <a href="perfil.html">
                     <i class="fa-regular fa-user"></i>
                     Meu perfil
@@ -72,9 +68,11 @@
                     <i class="fa-solid fa-right-from-bracket"></i>
                     Sair
                 </a>
+
             </nav>
 
             <div class="card-destaque">
+
                 <div class="destaque-icone">
                     <i class="fa-solid fa-heart" id="card-icon"></i>
                 </div>
@@ -84,9 +82,11 @@
                 <p id="card-text">
                     Conecte-se com ideias que transformam o futuro.
                 </p>
+
             </div>
 
         </aside>
+
 
         <!-- CONTEÚDO PRINCIPAL -->
         <main>
@@ -95,6 +95,7 @@
                 <h1>Meus favoritos</h1>
                 <p>Aqui estão os projetos que você marcou como favoritos.</p>
             </header>
+
 
             <!-- FILTROS -->
             <div class="filtros-container">
@@ -122,12 +123,16 @@
 
             </div>
 
-            <!-- OS CARDS SERÃO CARREGADOS DO BANCO -->
+
+            <!-- PROJETOS -->
             <div class="grid-projetos" id="gridFavoritos">
+
                 <p class="mensagem-favoritos">
                     Carregando seus favoritos...
                 </p>
+
             </div>
+
 
             <!-- PAGINAÇÃO -->
             <div class="paginacao-container">
@@ -153,10 +158,13 @@
                     </button>
 
                 </div>
+
             </div>
 
         </main>
+
     </div>
+
 
     <!-- RODAPÉ -->
     <div class="footer">
@@ -191,7 +199,9 @@
                 </a>
 
             </div>
+
         </div>
+
 
         <div class="navegaçao">
             <ul>
@@ -201,6 +211,7 @@
             </ul>
         </div>
 
+
         <div class="institucional">
             <ul>
                 <li><a href="transparencia.html">Transparência</a></li>
@@ -209,6 +220,7 @@
             </ul>
         </div>
 
+
         <div class="contato">
             <p>contato@elo.com.br</p>
             <p>(12) 92348-922067</p>
@@ -216,8 +228,10 @@
 
     </div>
 
-    <!-- SCRIPT DOS FAVORITOS -->
+
+    <!-- JAVASCRIPT DOS FAVORITOS -->
     <script>
+
     document.addEventListener("DOMContentLoaded", async function () {
 
         const grid = document.getElementById("gridFavoritos");
@@ -231,8 +245,15 @@
         let projetos = [];
         let filtroAtual = "todos";
         let paginaAtual = 1;
+        let carregando = false;
+
+
+        // ==========================================
+        // FUNÇÕES AUXILIARES
+        // ==========================================
 
         function escapar(valor) {
+
             return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
                 "&": "&amp;",
                 "<": "&lt;",
@@ -240,33 +261,49 @@
                 '"': "&quot;",
                 "'": "&#39;"
             })[caractere]);
+
         }
 
+
         function moeda(valor) {
+
             return Number(valor || 0).toLocaleString("pt-BR", {
                 style: "currency",
                 currency: "BRL"
             });
+
         }
 
+
         function percentualProjeto(projeto) {
+
             const meta = Number(projeto.meta_valor || 0);
             const arrecadado = Number(projeto.valor_arrecadado || 0);
 
             if (meta <= 0) return 0;
 
             return Math.min(100, Math.round(arrecadado / meta * 100));
+
         }
 
+
         function projetoConcluido(projeto) {
+
             const status = String(projeto.status || "").toLowerCase();
 
             return status === "concluido"
                 || status === "concluído"
                 || percentualProjeto(projeto) >= 100;
+
         }
 
+
+        // ==========================================
+        // FILTROS E ORDENAÇÃO
+        // ==========================================
+
         function obterListaFiltrada() {
+
             let lista = [...projetos];
 
             if (filtroAtual === "andamento") {
@@ -282,12 +319,20 @@
             }
 
             return lista;
+
         }
+
+
+        // ==========================================
+        // RENDERIZAR CARDS
+        // ==========================================
 
         function renderizar() {
 
             const lista = obterListaFiltrada();
 
+
+            // Atualiza contadores
             document.getElementById("count-todos").textContent =
                 projetos.length;
 
@@ -297,6 +342,7 @@
             document.getElementById("count-concluidos").textContent =
                 projetos.filter(projetoConcluido).length;
 
+
             const totalPaginas = Math.max(
                 1,
                 Math.ceil(lista.length / porPagina)
@@ -304,18 +350,29 @@
 
             paginaAtual = Math.min(paginaAtual, totalPaginas);
 
+
+            // Lista vazia
             if (lista.length === 0) {
 
                 grid.innerHTML = `
                     <div class="mensagem-favoritos">
+
                         <i class="fa-regular fa-heart"></i>
-                        <h3>${
-                            projetos.length === 0
+
+                        <h3>
+                            ${projetos.length === 0
                                 ? "Você ainda não tem favoritos"
-                                : "Nenhum projeto nesta categoria"
-                        }</h3>
-                        <p>Explore os projetos e favorite aqueles que chamarem sua atenção.</p>
-                        <a href="explorar.html">Explorar projetos</a>
+                                : "Nenhum projeto nesta categoria"}
+                        </h3>
+
+                        <p>
+                            Explore os projetos e favorite aqueles que chamarem sua atenção.
+                        </p>
+
+                        <a href="explorar.html">
+                            Explorar projetos
+                        </a>
+
                     </div>
                 `;
 
@@ -324,38 +381,64 @@
                 atualizarBotoesPagina(1);
 
                 return;
+
             }
 
+
+            // Paginação
             const inicio = (paginaAtual - 1) * porPagina;
+
             const pagina = lista.slice(inicio, inicio + porPagina);
 
+
+            // Cards
             grid.innerHTML = pagina.map(projeto => {
 
                 const id = Number(projeto.id);
+
                 const percentual = percentualProjeto(projeto);
+
                 const concluido = projetoConcluido(projeto);
 
-              const imagemBanco = projeto.imagem
-    ? String(projeto.imagem).trim().replace(/\\/g, "/")
-    : "";
 
-const imagem = imagemBanco
-    ? (
-        imagemBanco.startsWith("http://") ||
-        imagemBanco.startsWith("https://") ||
-        imagemBanco.startsWith("/")
-            ? imagemBanco
-            : imagemBanco.startsWith("uploads/")
-                ? imagemBanco
-                : "uploads/" + imagemBanco.replace(/^.*[\\/]/, "")
-    )
-    : "";
+                // Imagem
+                const imagemBanco = projeto.imagem
+                    ? String(projeto.imagem).trim().replace(/\\/g, "/")
+                    : "";
 
-const estiloImagem = imagem
-    ? `background-image: linear-gradient(to bottom, transparent 55%, rgba(0,0,0,.25)), url('${imagem.replace(/'/g, "%27")}'); background-size: cover; background-position: center;`
-    : "";
+                let imagem = "";
+
+                if (imagemBanco) {
+
+                    if (
+                        imagemBanco.startsWith("http://") ||
+                        imagemBanco.startsWith("https://") ||
+                        imagemBanco.startsWith("/")
+                    ) {
+
+                        imagem = imagemBanco;
+
+                    } else if (imagemBanco.startsWith("uploads/")) {
+
+                        imagem = imagemBanco;
+
+                    } else {
+
+                        imagem = "uploads/" +
+                            imagemBanco.replace(/^.*[\\/]/, "");
+
+                    }
+
+                }
+
+
+                const estiloImagem = imagem
+                    ? `background-image: linear-gradient(to bottom, transparent 55%, rgba(0,0,0,.25)), url('${escapar(imagem)}'); background-size: cover; background-position: center;`
+                    : "";
+
 
                 return `
+
                     <article class="card-projeto"
                         data-id="${id}"
                         data-status="${concluido ? "concluido" : "andamento"}">
@@ -363,7 +446,8 @@ const estiloImagem = imagem
                         <div class="card-img-topo"
                             style="${estiloImagem}">
 
-                            <button class="btn-favorito-card favorito-ativo"
+                            <button
+                                class="btn-favorito-card favorito-ativo"
                                 type="button"
                                 data-id="${id}"
                                 aria-label="Remover dos favoritos"
@@ -372,7 +456,9 @@ const estiloImagem = imagem
                                 <i class="fa-solid fa-heart"></i>
 
                             </button>
+
                         </div>
+
 
                         <div class="card-info">
 
@@ -380,36 +466,62 @@ const estiloImagem = imagem
                                 ${escapar(projeto.categoria || "Projeto")}
                             </span>
 
-                            <h3>${escapar(projeto.titulo || "Projeto sem título")}</h3>
+                            <h3>
+                                ${escapar(projeto.titulo || "Projeto sem título")}
+                            </h3>
 
                             <span class="autor">
                                 Por ${escapar(projeto.autor || "Criador")}
                             </span>
 
+
                             <div class="barra-progresso">
+
                                 <div class="progresso-preenchido"
                                     style="width:${percentual}%">
                                 </div>
+
                             </div>
 
+
                             <div class="card-detalhes-valores">
-                                <span>${moeda(projeto.valor_arrecadado)} arrecadados</span>
-                                <span>${percentual}% da meta</span>
+
+                                <span>
+                                    ${moeda(projeto.valor_arrecadado)} arrecadados
+                                </span>
+
+                                <span>
+                                    ${percentual}% da meta
+                                </span>
+
                             </div>
 
                         </div>
+
                     </article>
+
                 `;
+
             }).join("");
 
+
+            // Texto da paginação
             const primeiro = inicio + 1;
+
             const ultimo = Math.min(inicio + porPagina, lista.length);
 
             textoPaginacao.textContent =
                 `Mostrando ${primeiro} a ${ultimo} de ${lista.length} projetos`;
 
+
             atualizarBotoesPagina(totalPaginas);
+
         }
+
+
+        // ==========================================
+        // ATUALIZAR PAGINAÇÃO
+        // ==========================================
 
         function atualizarBotoesPagina(totalPaginas) {
 
@@ -419,26 +531,37 @@ const estiloImagem = imagem
                 const numero = Number(valor);
 
                 if (valor === "anterior") {
+
                     botao.disabled = paginaAtual <= 1;
+
                 } else if (valor === "proxima") {
+
                     botao.disabled = paginaAtual >= totalPaginas;
+
                 } else {
+
                     botao.classList.toggle("ativo", numero === paginaAtual);
+
                     botao.disabled = numero > totalPaginas;
+
+                    botao.textContent = String(paginaAtual);
+
                 }
+
             });
 
-            const botoesNumericos = document.querySelector(
-                '.paginacao-botoes .btn-pag[data-pagina="1"]'
-            );
-
-            if (botoesNumericos) {
-                botoesNumericos.textContent = String(paginaAtual);
-            }
         }
 
-        // Carrega somente os favoritos do usuário conectado
+
+        // ==========================================
+        // CARREGAR FAVORITOS DO BANCO
+        // ==========================================
+
         async function carregarFavoritos() {
+
+            if (carregando) return;
+
+            carregando = true;
 
             try {
 
@@ -448,33 +571,38 @@ const estiloImagem = imagem
                     cache: "no-store"
                 });
 
+
                 if (resposta.status === 401) {
+
                     window.location.replace(
                         "login.html?voltar=" +
                         encodeURIComponent("favoritos.html")
                     );
+
                     return;
+
                 }
 
-                if (!resposta.ok) {
-                    throw new Error("Erro HTTP " + resposta.status);
-                }
 
                 const dados = await resposta.json();
 
-                if (dados.logado !== true) {
-                    window.location.replace(
-                        "login.html?voltar=" +
-                        encodeURIComponent("favoritos.html")
+
+                if (!resposta.ok || dados.logado !== true) {
+
+                    throw new Error(
+                        dados.erro || "Não foi possível carregar favoritos."
                     );
-                    return;
+
                 }
+
 
                 projetos = Array.isArray(dados.projetos)
                     ? dados.projetos
                     : [];
 
+
                 renderizar();
+
 
             } catch (erro) {
 
@@ -488,108 +616,209 @@ const estiloImagem = imagem
                 `;
 
                 textoPaginacao.textContent = "Erro ao carregar projetos";
+
+
+            } finally {
+
+                carregando = false;
+
             }
+
         }
 
-        // Remove o favorito também do banco de dados
+
+        // ==========================================
+        // REMOVER FAVORITO
+        // ==========================================
+
         grid.addEventListener("click", async function (evento) {
 
             const botao = evento.target.closest(".btn-favorito-card");
 
             if (!botao) return;
 
+
             const id = Number(botao.dataset.id);
 
+            if (!id || botao.disabled) return;
+
+
             botao.disabled = true;
+
+            botao.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
 
             try {
 
                 const resposta = await fetch("alternar_favorito.php", {
+
                     method: "POST",
+
                     credentials: "same-origin",
+
                     headers: {
                         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
                     },
+
                     body: new URLSearchParams({
                         projeto_id: String(id)
                     })
+
                 });
 
+
+                const resultado = await resposta.json();
+
+
                 if (resposta.status === 401) {
+
                     window.location.replace(
                         "login.html?voltar=" +
                         encodeURIComponent("favoritos.html")
                     );
+
                     return;
+
                 }
 
-                if (!resposta.ok) {
-                    throw new Error("Não foi possível atualizar o favorito.");
+
+                if (!resposta.ok || !resultado.sucesso) {
+
+                    throw new Error(
+                        resultado.mensagem ||
+                        "Não foi possível remover o favorito."
+                    );
+
                 }
 
-                // Confirma a alteração consultando novamente o banco
-                await carregarFavoritos();
+
+                // Remove visualmente imediatamente
+                projetos = projetos.filter(projeto =>
+                    Number(projeto.id) !== id
+                );
+
+
+                // Ajusta página se ficou vazia
+                const listaAtual = obterListaFiltrada();
+
+                const totalPaginas = Math.max(
+                    1,
+                    Math.ceil(listaAtual.length / porPagina)
+                );
+
+                if (paginaAtual > totalPaginas) {
+                    paginaAtual = totalPaginas;
+                }
+
+
+                renderizar();
+
 
             } catch (erro) {
 
                 console.error("Erro ao remover favorito:", erro);
 
-                alert("Não foi possível remover este favorito. Tente novamente.");
+                alert(
+                    erro.message ||
+                    "Não foi possível remover este favorito. Tente novamente."
+                );
 
                 botao.disabled = false;
+
+                botao.innerHTML = '<i class="fa-solid fa-heart"></i>';
+
             }
+
         });
 
-        // Filtros
+
+        // ==========================================
+        // FILTROS
+        // ==========================================
+
         botoesFiltro.forEach(botao => {
 
             botao.addEventListener("click", function () {
 
-                botoesFiltro.forEach(item => item.classList.remove("ativo"));
+                botoesFiltro.forEach(item =>
+                    item.classList.remove("ativo")
+                );
 
                 this.classList.add("ativo");
 
                 filtroAtual = this.dataset.filtro;
+
                 paginaAtual = 1;
 
                 renderizar();
+
             });
+
         });
 
-        // Ordenação
+
+        // ==========================================
+        // ORDENAÇÃO
+        // ==========================================
+
         ordenacao.addEventListener("change", function () {
+
             paginaAtual = 1;
+
             renderizar();
+
         });
 
-        // Paginação
+
+        // ==========================================
+        // PAGINAÇÃO
+        // ==========================================
+
         botoesPagina.forEach(botao => {
 
             botao.addEventListener("click", function () {
 
                 const valor = this.dataset.pagina;
+
                 const totalPaginas = Math.max(
                     1,
                     Math.ceil(obterListaFiltrada().length / porPagina)
                 );
 
+
                 if (valor === "anterior" && paginaAtual > 1) {
+
                     paginaAtual--;
+
                 } else if (
                     valor === "proxima" &&
                     paginaAtual < totalPaginas
                 ) {
+
                     paginaAtual++;
+
                 } else if (!isNaN(Number(valor))) {
+
                     paginaAtual = Number(valor);
+
                 }
 
+
                 renderizar();
+
             });
+
         });
 
+
+        // ==========================================
+        // INICIALIZAÇÃO
+        // ==========================================
+
         await carregarFavoritos();
+
     });
+
     </script>
 
 </body>

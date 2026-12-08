@@ -1,6 +1,7 @@
 
 <?php
-require_once 'conexao.php';
+
+require_once __DIR__ . '/conexao.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -18,6 +19,7 @@ if (!$id || $id < 1) {
 }
 
 try {
+
     // ==========================================
     // BUSCAR PROJETO
     // ==========================================
@@ -43,7 +45,7 @@ try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':id' => $id]);
 
-    $p = $stmt->fetch();
+    $p = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$p) {
         http_response_code(404);
@@ -54,6 +56,16 @@ try {
         ], JSON_UNESCAPED_UNICODE);
 
         exit;
+    }
+
+    // ==========================================
+    // IMAGEM
+    // ==========================================
+
+    $imagem = $p['imagem'] ?? '';
+
+    if (!empty($imagem)) {
+        $imagem = str_replace('\\', '/', $imagem);
     }
 
     // ==========================================
@@ -73,7 +85,7 @@ try {
     }
 
     // ==========================================
-    // CALCULAR VALORES E PROGRESSO
+    // VALORES E PROGRESSO
     // ==========================================
 
     $meta = (float) $p['meta_valor'];
@@ -116,7 +128,7 @@ try {
     $cor = $cores[$p['categoria']] ?? '#075BE8';
 
     // ==========================================
-    // BUSCAR ATUALIZAÇÕES
+    // ATUALIZAÇÕES DO PROJETO
     // ==========================================
 
     $sqlAtualizacoes = "SELECT
@@ -137,7 +149,7 @@ try {
 
     $atualizacoes = [];
 
-    foreach ($stmtAtualizacoes->fetchAll() as $item) {
+    foreach ($stmtAtualizacoes->fetchAll(PDO::FETCH_ASSOC) as $item) {
         $atualizacoes[] = [
             'id' => (int) $item['id'],
             'titulo' => $item['titulo'],
@@ -152,7 +164,7 @@ try {
     }
 
     // ==========================================
-    // RETORNAR DADOS DO PROJETO
+    // RETORNO JSON
     // ==========================================
 
     echo json_encode([
@@ -160,12 +172,15 @@ try {
 
         'projeto' => [
             'id' => (int) $p['id'],
+            'usuario_id' => (int) $p['usuario_id'],
 
             'titulo' => $p['titulo'],
             'categoria' => $p['categoria'],
             'desc' => $p['descricao'],
 
-            'img' => $p['imagem'] ?: '',
+            // Ambos os nomes para compatibilidade
+            'img' => $imagem,
+            'imagem' => $imagem,
 
             'local' => $p['local'] ?: 'Brasil',
             'nivel' => $p['instituicao'] ?: 'Instituição de ensino',
@@ -191,6 +206,7 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
 } catch (Throwable $e) {
+
     error_log('Erro ao buscar projeto: ' . $e->getMessage());
 
     http_response_code(500);
